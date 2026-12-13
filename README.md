@@ -50,7 +50,8 @@ image uploads continue to use the canonical `Character` entity type and ID.
 
 ## Location maps
 
-Use a campaign owner's API key. If the key has explicit scopes, map reads
+Use a deployment that includes the Maps API and a campaign owner's API key.
+If the key has explicit scopes, map reads
 accept `read:maps`, `read:locations`, `worlds_read`, or `worlds_write`.
 Map writes accept `write:maps`, `write:locations`, or `worlds_write`.
 
