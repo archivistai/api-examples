@@ -1,8 +1,7 @@
 /**
  * Archivist API Response Types
  *
- * Importable TypeScript definitions for all public API response shapes.
- * These match the API as of 2026-09-02.
+ * Importable TypeScript definitions for public API examples.
  */
 
 export type ID = string;
@@ -18,6 +17,90 @@ export interface PaginatedResponse<T> {
   page: number;
   size: number;
   pages: number;
+}
+
+// ---------------------------------------------------------------------------
+// Location Maps
+// ---------------------------------------------------------------------------
+
+export type MapScale =
+  | "world"
+  | "region"
+  | "settlement"
+  | "district"
+  | "site"
+  | "interior"
+  | "encounter";
+
+export type MapDistanceUnit = "kilometers" | "miles" | "meters" | "feet";
+
+export interface EncounterGrid {
+  type: "square" | "hex";
+  cell_size_km: number;
+  /** Image coordinates normalized to 0–1 from the top left. */
+  origin: { x: number; y: number };
+}
+
+export interface MapMetadata {
+  id: ID;
+  campaign_id: ID;
+  location_id: ID | null;
+  name: string;
+  scale: MapScale;
+  revision: number;
+  image_url: string | null;
+  /** Authenticated PNG endpoint relative to the API origin. */
+  image_path: string;
+  active_version_id: ID | null;
+  encounter_grid: EncounterGrid | null;
+  width: number | null;
+  height: number | null;
+  content_type: string | null;
+  external_key: string | null;
+  source: string | null;
+  display_distance_unit: MapDistanceUnit;
+  extent_width_km: number | null;
+  extent_height_km: number | null;
+  rotation_degrees: number;
+  created_at: ISODate;
+  updated_at: ISODate;
+}
+
+export interface MapVersionSummary {
+  id: ID;
+  status: string;
+  source: string;
+  image_url: string | null;
+  width: number | null;
+  height: number | null;
+  content_type: string | null;
+  byte_size: number | null;
+  external_key: string | null;
+  created_at: ISODate;
+}
+
+export interface MapDetail extends MapMetadata {
+  versions: MapVersionSummary[];
+  placements: Array<{
+    id: ID;
+    location_id: ID;
+    name: string;
+    x: number;
+    y: number;
+    label: string | null;
+  }>;
+}
+
+export interface MapPerspectives {
+  players: Array<{ id: ID; name: string }>;
+}
+
+export interface MapUploadSlot {
+  upload_url: string;
+  image_url: string;
+  object_key: string;
+  headers: Record<string, string>;
+  expires_in_seconds: number;
 }
 
 // ---------------------------------------------------------------------------
