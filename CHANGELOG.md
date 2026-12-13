@@ -6,6 +6,15 @@ This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ---
 
+## [Unreleased] — Location map exports and uploads
+
+### Added
+
+- **Location maps** — Fetch metadata separately from an authenticated PNG. Select map layers, square or hex grids, fog, and public, GM, or named-player views.
+- **Examples** — `maps.py` lists maps, saves a PNG, and demonstrates the signed PUT and attach flow. `types.ts` includes the map metadata and upload response shapes.
+
+---
+
 ## [2026-11-15] — Creature API documentation
 
 ### Clarified

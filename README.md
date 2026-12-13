@@ -28,6 +28,7 @@ Code examples and usage patterns for the [Archivist AI](https://myarchivist.ai) 
 | [search.py](examples/python/search.py) | Python | Unified campaign search (`GET /v1/campaigns/{id}/search`) |
 | [pagination.py](examples/python/pagination.py) | Python | Iterate standard and entities list envelopes |
 | [images.py](examples/python/images.py) | Python | Image quota, AI generation, and direct upload init |
+| [maps.py](examples/python/maps.py) | Python | List location maps, save authenticated PNG exports, and upload and attach a map image |
 | [error_handling.py](examples/python/error_handling.py) | Python | Retry logic, rate limits, error parsing |
 | [types.ts](examples/typescript/types.ts) | TypeScript | Importable response type definitions |
 | [curl/basics.sh](examples/curl/basics.sh) | cURL | Common operations as shell commands |
@@ -47,13 +48,75 @@ Use `POST /v1/characters` with `"type": "Creature"` to create one, and the
 ordinary `/v1/characters/{id}` routes to read, update, or delete it. Links and
 image uploads continue to use the canonical `Character` entity type and ID.
 
+## Location maps
+
+Use a campaign owner's API key. If the key has explicit scopes, map reads
+accept `read:maps`, `read:locations`, `worlds_read`, or `worlds_write`.
+Map writes accept `write:maps`, `write:locations`, or `worlds_write`.
+
+```bash
+python3 -m pip install -r examples/python/requirements.txt
+python3 examples/python/maps.py list "$CAMPAIGN_ID" --location-id "$LOCATION_ID"
+python3 examples/python/maps.py export "$MAP_ID" table-map.png
+python3 examples/python/maps.py export "$MAP_ID" base-map.png --base-only
+```
+
+The export example reads metadata from `GET /v1/maps/{map_id}` and saves PNG
+bytes from `GET /v1/maps/{map_id}/image`. The returned PNG can be smaller than
+the source. Read `X-Map-Width`, `X-Map-Height`, and `X-Map-Revision` for the
+exported result. The API renders each export on demand and returns
+`Cache-Control: private, no-store`.
+
+The script defaults to the public perspective with fog. `--base-only` omits
+pins, paths, regions, labels, and the grid. Public and named-player views can
+reject a hidden map subject and omit overlays linked to hidden locations. Use
+`GET /v1/maps/perspectives?campaign_id={campaign_id}` to look up a linked
+player ID, then pass `--visibility player --player-id "$PLAYER_ID"`. The GM
+perspective can include private material. Before sharing an export, check the
+saved PNG. A copy already shared elsewhere keeps the pixels it was exported
+with even if Archivist permissions change.
+
+To select individual layers, pass query parameters directly:
+
+```bash
+curl --fail --silent --show-error --get \
+  -H "x-api-key: $ARCHIVIST_API_KEY" \
+  --data-urlencode "visibility=public" \
+  --data-urlencode "pins=labels" \
+  --data-urlencode "grid=true" \
+  --data-urlencode "max_side=2048" \
+  --output table-map.png \
+  "${ARCHIVIST_API_BASE:-https://api.myarchivist.ai}/v1/maps/$MAP_ID/image"
+```
+
+Use the `upload` command to create or replace an image only when you intend to
+write to that campaign:
+
+```bash
+python3 examples/python/maps.py upload "$CAMPAIGN_ID" "$LOCATION_ID" encounter.png \
+  --name "The Ferry" --external-key "example:map:ferry"
+```
+
+The command reserves an upload slot with `POST /v1/maps/upload`, sends the
+image with all returned headers to the signed storage URL, then attaches it
+with `POST /v1/maps`. The API determines the actual format and pixel
+dimensions from the stored image. Upload the same byte length you supplied
+when reserving the slot. Reuse the same external key for the same source map.
+If the result of an attach is unclear, read the map by
+`external_key` before retrying. For a targeted update, send
+`PATCH /v1/maps/{map_id}` with the current `expected_revision` and read again
+if the API returns `409`.
+
+Set `ARCHIVIST_API_BASE` to use another deployment of the maps API.
+
 ## API Base URL
 
 ```
 https://api.myarchivist.ai
 ```
 
-All endpoints require the `x-api-key` header for authentication.
+Use `x-api-key` for API keys and `Authorization: Bearer <access_token>` for
+OAuth access tokens. These examples use an API key.
 
 ## Response envelopes
 
